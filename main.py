@@ -1,8 +1,8 @@
 """MST Blitz: total weight of a minimum spanning tree, or -1 if disconnected.
 
-Kruskal on packed integer keys (weight << 17 | edge index) so the sort is a
-plain int sort with no key function, then an inlined union-find with path
-halving and union by size, stopping as soon as n - 1 tree edges are taken.
+Kruskal: argsort edge indices by weight (key=W.__getitem__, measured faster
+than sorting packed weight<<17|index keys), then an inlined union-find with
+path halving and union by size, stopping as soon as n - 1 tree edges are taken.
 """
 import os
 
@@ -17,16 +17,12 @@ def solve(data):
         return -1
     U = list(map(int, t[2::3]))
     V = list(map(int, t[3::3]))
-    # index < 2^17 (m <= 100000 < 131072); weights stay exact as Python ints
-    keys = [(w << 17) | i for i, w in enumerate(map(int, t[4::3]))]
-    keys.sort()
+    W = list(map(int, t[4::3]))  # exact Python ints, never floats
     parent = list(range(n))
     size = [1] * n
     need = n - 1
     total = 0
-    mask = (1 << 17) - 1
-    for k in keys:
-        i = k & mask
+    for i in sorted(range(m), key=W.__getitem__):
         a = U[i]
         b = V[i]
         # find with path halving
@@ -44,7 +40,7 @@ def solve(data):
             a, b = b, a
         parent[b] = a
         size[a] += size[b]
-        total += k >> 17
+        total += W[i]
         need -= 1
         if not need:
             return total
